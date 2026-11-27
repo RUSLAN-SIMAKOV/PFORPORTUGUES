@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -112,6 +113,10 @@ private enum class AnswerState { Editing, Correct, Wrong }
 
 enum class ChipStyle { Hidden, Bank, Used, Answer, Correct, Wrong }
 
+// Let UI tests tell a chip in the word bank from the same word already in the answer
+const val WORD_BANK_TAG = "wordBank"
+const val ANSWER_TAG = "answer"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SentencePracticeScreen(
@@ -130,7 +135,9 @@ fun SentencePracticeScreen(
             sharedPreferences.getInt(Progress.progressKey(lesson), 0).takeIf { it in originalSentences.indices } ?: 0
         )
     }
-    var userWords by rememberSaveable { mutableStateOf(mutableListOf<String>()) }
+    // Bank positions of the placed chips, in answer order. Positions, not words: a word that occurs
+    // twice ("de … de") has two chips, and each one must grey out and come back on its own
+    var answerChips by rememberSaveable { mutableStateOf(mutableListOf<Int>()) }
     var isChecked by rememberSaveable { mutableStateOf(false) }
     // Each sentence starts with its words hidden, so the learner first tries to recall the translation
     var wordsRevealed by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +157,7 @@ fun SentencePracticeScreen(
     val wordBank = rememberSaveable(currentSentence) {
         currentSentence?.correctPortugueseWords?.shuffled() ?: emptyList()
     }
+    val userWords = answerChips.map { wordBank[it] }
     val answerState = when {
         !isChecked -> AnswerState.Editing
         isCorrect -> AnswerState.Correct
@@ -176,7 +184,7 @@ fun SentencePracticeScreen(
     }
 
     fun nextSentence() {
-        userWords = mutableListOf()
+        answerChips = mutableListOf()
         isChecked = false
         wordsRevealed = false
         when {
@@ -201,7 +209,7 @@ fun SentencePracticeScreen(
         sentences = originalSentences.shuffled()
         incorrectSentences = mutableListOf()
         currentSentenceIndex = 0
-        userWords = mutableListOf()
+        answerChips = mutableListOf()
         isChecked = false
         wordsRevealed = false
         correctCount = 0
@@ -267,7 +275,7 @@ fun SentencePracticeScreen(
                 Spacer(Modifier.height(if (isLandscape) 8.dp else 20.dp))
                 AnswerArea(userWords, answerState, compact = isLandscape) { index ->
                     if (!isChecked) {
-                        userWords = userWords.toMutableList().apply { removeAt(index) }
+                        answerChips = answerChips.toMutableList().apply { removeAt(index) }
                     }
                 }
             }
@@ -280,6 +288,7 @@ fun SentencePracticeScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
                             .clickable(enabled = !wordsRevealed) { wordsRevealed = true }
+                            .testTag(WORD_BANK_TAG)
                     ) {
                         Text(
                             text = if (wordsRevealed) "Оберіть слова" else "👆 Торкніться, щоб побачити слова",
@@ -295,14 +304,13 @@ fun SentencePracticeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            wordBank.forEach { word ->
+                            wordBank.forEachIndexed { chipIndex, word ->
                                 if (!wordsRevealed) {
                                     WordChip(word, ChipStyle.Hidden) { wordsRevealed = true }
                                 } else {
-                                    val isUsed =
-                                        userWords.count { it == word } >= wordBank.count { it == word }
+                                    val isUsed = chipIndex in answerChips
                                     WordChip(word, if (isUsed) ChipStyle.Used else ChipStyle.Bank) {
-                                        userWords = userWords.toMutableList().apply { add(word) }
+                                        answerChips = answerChips.toMutableList().apply { add(chipIndex) }
                                     }
                                 }
                             }
@@ -498,6 +506,7 @@ private fun AnswerArea(words: List<String>, state: AnswerState, compact: Boolean
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag(ANSWER_TAG)
             .heightIn(min = if (compact) 60.dp else 76.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(background)
