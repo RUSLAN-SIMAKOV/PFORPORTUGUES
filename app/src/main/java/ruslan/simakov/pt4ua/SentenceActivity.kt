@@ -113,7 +113,8 @@ private enum class AnswerState { Editing, Correct, Wrong }
 
 enum class ChipStyle { Hidden, Bank, Used, Answer, Correct, Wrong }
 
-// Let UI tests tell a chip in the word bank from the same word already in the answer
+// Let UI tests read the sentence being translated, and tell a chip in the word bank from the same word already in the answer
+const val PROMPT_TAG = "prompt"
 const val WORD_BANK_TAG = "wordBank"
 const val ANSWER_TAG = "answer"
 
@@ -127,8 +128,9 @@ fun SentencePracticeScreen(
     onBack: () -> Unit,
     speak: (String) -> Unit
 ) {
-    // rememberSaveable keeps the order, answer and chips when the activity is recreated (rotation, theme change)
-    var sentences by rememberSaveable { mutableStateOf(originalSentences.shuffled()) }
+    // rememberSaveable keeps the round, answer and chips when the activity is recreated (rotation, theme change).
+    // Sentences come in the order given (the lesson's fixed id order), never reshuffled
+    var sentences by rememberSaveable { mutableStateOf(originalSentences) }
     var currentSentenceIndex by rememberSaveable {
         // A saved position past the end (e.g. after a lesson got shorter) restarts the lesson
         mutableStateOf(
@@ -190,7 +192,8 @@ fun SentencePracticeScreen(
         when {
             currentSentenceIndex < sentences.size - 1 -> currentSentenceIndex++
             incorrectSentences.isNotEmpty() -> {
-                sentences = incorrectSentences.shuffled()
+                // Mistakes come back in the order they came up
+                sentences = incorrectSentences.toList()
                 incorrectSentences = mutableListOf()
                 currentSentenceIndex = 0
                 isRetryRound = true
@@ -206,7 +209,7 @@ fun SentencePracticeScreen(
     }
 
     fun restartLesson() {
-        sentences = originalSentences.shuffled()
+        sentences = originalSentences
         incorrectSentences = mutableListOf()
         currentSentenceIndex = 0
         answerChips = mutableListOf()
@@ -475,6 +478,7 @@ private fun PromptCard(text: String, compact: Boolean) {
             }
             Text(
                 text,
+                modifier = Modifier.testTag(PROMPT_TAG),
                 fontSize = if (compact) 19.sp else 22.sp,
                 lineHeight = if (compact) 24.sp else 28.sp,
                 fontWeight = FontWeight.Bold,

@@ -5,10 +5,15 @@ import ruslan.simakov.pt4ua.data.Sentence
 
 data class LessonInfo(
     val title: String,
-    val sentences: () -> List<Sentence>,
+    // As written in the lesson file; internal so tests can compare it with the order the app plays
+    internal val sentencesAsWritten: () -> List<Sentence>,
     val helpImage: Int? = null,
     val rules: List<RuleTable> = emptyList()
-)
+) {
+    // Sorted by the sentences' random ids: looks shuffled, but every user gets the same order,
+    // so a saved position in a lesson always points at the same sentence
+    fun sentences(): List<Sentence> = sentencesAsWritten().sortedBy { it.id }
+}
 
 data class LessonSection(
     val emoji: String,

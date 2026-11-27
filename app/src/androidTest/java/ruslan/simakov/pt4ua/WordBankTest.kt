@@ -46,7 +46,7 @@ class WordBankTest {
         composeRule.setContent {
             Pt4uaTheme {
                 SentencePracticeScreen(
-                    originalSentences = listOf(Sentence("Що тобі подобається робити у вихідні?", words)),
+                    originalSentences = listOf(Sentence(1, "Що тобі подобається робити у вихідні?", words)),
                     lesson = 1,
                     sharedPreferences = prefs,
                     onFinish = { _, _ -> },

@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
         getSharedPreferences(Progress.PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putInt(Progress.KEY_LAST_LESSON, lessonNumber).apply()
 
-        val sentences = Lessons.all[lessonNumber - 1].sentences().shuffled()
+        val sentences = Lessons.all[lessonNumber - 1].sentences()
         val intent = Intent(this, SentenceActivity::class.java).apply {
             putExtra("sentences", sentences as Serializable)
             putExtra("lesson", lessonNumber)
