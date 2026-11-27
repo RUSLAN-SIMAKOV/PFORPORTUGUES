@@ -520,17 +520,7 @@ private fun AnswerArea(words: List<String>, state: AnswerState, compact: Boolean
         horizontalArrangement = Arrangement.Center,
         verticalArrangement = Arrangement.Center
     ) {
-        if (words.isEmpty()) {
-            Text(
-                if (compact) "Торкайтеся слів праворуч" else "Торкайтеся слів нижче, щоб скласти речення",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = if (compact) 12.dp else 16.dp),
-                fontSize = 14.sp,
-                color = AppColors.Muted,
-                textAlign = TextAlign.Center
-            )
-        }
+        // Stays an empty box until words are picked: the word bank's own label already says what to do
         words.forEachIndexed { index, word ->
             WordChip(word, chipStyle) { onRemove(index) }
         }
